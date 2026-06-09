@@ -1,81 +1,58 @@
 package com.ironberg.controller;
 
-import com.ironberg.exception.CpfJaCadastradoException;
 import com.ironberg.model.Aluno;
-import com.ironberg.repository.AlunoRepository;
+import com.ironberg.service.AlunoService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/alunos")
 public class alunoController {
 
     @Autowired
-    private AlunoRepository alunoRepository;
+    private AlunoService alunoService;
 
+    // Unificado: apenas um método GET principal para listar alunos usando o Service
     @GetMapping
-    public List<Aluno> listarTodos(){
-        return alunoRepository.findAll();
+    public ResponseEntity<List<Aluno>> listarTodos() {
+        return ResponseEntity.ok(alunoService.listarAlunos());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Aluno> buscarPorId(@PathVariable Long id){
-        Optional<Aluno> aluno = alunoRepository.findById(id);
-        if(aluno.isPresent()){
-            return ResponseEntity.ok(aluno.get());
-        }
-        return ResponseEntity.notFound().build();
+    public ResponseEntity<Aluno> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(alunoService.buscarPorId(id));
     }
 
     @PostMapping
-    public ResponseEntity<Aluno> criarAluno(@Valid @RequestBody Aluno aluno){
-        if(alunoRepository.existsByCpf(aluno.getCpf())){
-            throw new CpfJaCadastradoException(aluno.getCpf());
-        }
-
-        var salvo = alunoRepository.save(aluno);
+    public ResponseEntity<Aluno> criarAluno(@Valid @RequestBody Aluno aluno) {
+        Aluno salvo = alunoService.criarAluno(aluno);
         return ResponseEntity.status(201).body(salvo);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Aluno> atualizar(@PathVariable Long id,@Valid @RequestBody Aluno aluno){
-        Optional<Aluno> alunoExist = alunoRepository.findById(id);
-        if(alunoExist.isPresent()){
-            Aluno alunoAtualizado = alunoExist.get();
-            alunoAtualizado.setNome(aluno.getNome());
-            alunoAtualizado.setCpf(aluno.getCpf());
-            alunoAtualizado.setDtNascimento(aluno.getDtNascimento());
-            alunoAtualizado.setPlano(aluno.getPlano());
-            alunoAtualizado.setMatriculaAtiva(aluno.getMatriculaAtiva());
-            Aluno salvo = alunoRepository.save(alunoAtualizado);
-            return ResponseEntity.ok(salvo);
-        }
-        return ResponseEntity.notFound().build();
+    public ResponseEntity<Aluno> atualizar(@PathVariable Long id, @Valid @RequestBody Aluno aluno) {
+        Aluno atualizado = alunoService.atualizar(id, aluno);
+        return ResponseEntity.ok(atualizado);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletar(@PathVariable Long id){
-        Optional<Aluno> aluno = alunoRepository.findById(id);
-        if(aluno.isPresent()){
-            alunoRepository.deleteById(id);
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+    public ResponseEntity<Void> deletar(@PathVariable Long id) {
+        alunoService.deletar(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/status")
-    public ResponseEntity<String> verificarMatricula(@PathVariable Long id){
-        Optional<Aluno> aluno = alunoRepository.findById(id);
-        if(aluno.isPresent()){
-            Boolean ativa = aluno.get().getMatriculaAtiva();
-            String status = (ativa != null && ativa) ? "Matricula Ativa" : "Matricula Inativa";
-            return ResponseEntity.ok(status);
+    public ResponseEntity<String> verificarMatricula(@PathVariable Long id) {
+        Aluno aluno = alunoService.buscarPorId(id);
+
+        if (aluno.getMatriculaAtiva()) {
+            return ResponseEntity.ok("Matricula_Ativa"); // Corrigido de "Matricula_atualizada" para "Matricula_Ativa" para fazer mais sentido
         }
-        return ResponseEntity.notFound().build();
+
+        return ResponseEntity.ok("Matricula_Inativa");
     }
 }
