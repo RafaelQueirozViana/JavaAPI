@@ -1,7 +1,9 @@
 package com.ironberg.controller;
 
+import com.ironberg.exception.CpfJaCadastradoException;
 import com.ironberg.model.Aluno;
 import com.ironberg.repository.AlunoRepository;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -31,13 +33,17 @@ public class alunoController {
     }
 
     @PostMapping
-    public ResponseEntity<Aluno> criarAluno(@RequestBody Aluno aluno){
+    public ResponseEntity<Aluno> criarAluno(@Valid @RequestBody Aluno aluno){
+        if(alunoRepository.existsByCpf(aluno.getCpf())){
+            throw new CpfJaCadastradoException(aluno.getCpf());
+        }
+
         var salvo = alunoRepository.save(aluno);
         return ResponseEntity.status(201).body(salvo);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Aluno> atualizar(@PathVariable Long id, @RequestBody Aluno aluno){
+    public ResponseEntity<Aluno> atualizar(@PathVariable Long id,@Valid @RequestBody Aluno aluno){
         Optional<Aluno> alunoExist = alunoRepository.findById(id);
         if(alunoExist.isPresent()){
             Aluno alunoAtualizado = alunoExist.get();
